@@ -183,6 +183,17 @@ Get-Content .\diag.txt
 (§5 и `selfcheck` выше). `screenshot` на заблокированном телефоне отдаёт локскрин
 (файл 8–9 МБ вместо 100–400 КБ) — сначала разблокировать.
 
+**Кадр камеры без человека.** Экран вкладки LiDAR в DVT-скриншоте чёрный (Metal-слой не попадает
+в захват), поэтому сцену смотрят отдельным кадром:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\ios.ps1 autopilot -Seconds 8 -Grab
+```
+
+`-Grab` выставляет `SCANLAB_GRAB=1`, приложение сохраняет один JPEG в `Documents/Scans/grab-<ts>.jpg`,
+а `ios_autopilot.py` сам вытаскивает его в `.scratch/` и печатает путь. Это же и быстрый способ
+проверить, куда вообще смотрит камера, прежде чем винить трекинг.
+
 ## 7. Тесты без телефона
 
 ```powershell

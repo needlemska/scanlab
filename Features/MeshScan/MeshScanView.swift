@@ -62,6 +62,14 @@ struct MeshScanView: View {
     /// - `SCANLAB_AUTO` — сколько секунд сканировать (например `25`);
     /// - `SCANLAB_AUTO_REF` — `a4`, `card` или `coin` (необязательно: автокалибровка эталоном);
     /// - `SCANLAB_AUTO_WAIT` — сколько ждать экспорт, секунды (по умолчанию 120).
+    private func isoStamp(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone.current
+        f.dateFormat = "yyyyMMdd-HHmmss"
+        return f.string(from: date)
+    }
+
     private func runAutoPilot() async {
         let env = ProcessInfo.processInfo.environment
         guard let rawSeconds = env["SCANLAB_AUTO"],
@@ -78,6 +86,16 @@ struct MeshScanView: View {
         let startedAt = Date()
         scan.reset()
         scan.start()
+        // SCANLAB_GRAB: сохранить кадр камеры, чтобы агент увидел сцену —
+        // в DVT-скриншоте AR-слой чёрный.
+        var grabName: String?
+        if env["SCANLAB_GRAB"] != nil {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            grabName = scan.grabFrame(
+                to: Paths.scans,
+                name: "grab-" + isoStamp(Date())
+            )
+        }
         try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
 
         let scannedFor = Date().timeIntervalSince(startedAt)
@@ -102,6 +120,7 @@ struct MeshScanView: View {
         UIApplication.shared.isIdleTimerDisabled = false
 
         let report = autoPilotReport(
+            grab: grabName,
             startedAt: startedAt,
             scannedFor: scannedFor,
             kind: kind,
@@ -117,6 +136,7 @@ struct MeshScanView: View {
 
     /// Отчёт автопилота в JSON: те же поля читает `tools/ios_autopilot.py`.
     private func autoPilotReport(
+        grab: String?,
         startedAt: Date,
         scannedFor: Double,
         kind: ReferenceKind?,
@@ -157,6 +177,9 @@ struct MeshScanView: View {
         }
         if let measured = scan.calibrationMeasuredMM {
             payload["calibrationMeasuredMM"] = measured
+        }
+        if let grab = grab {
+            payload["grab"] = grab
         }
         if let archive = scan.lastArchive {
             payload["archive"] = archive.lastPathComponent

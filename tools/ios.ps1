@@ -10,7 +10,7 @@
       status                 устройство, установленная версия, срок профиля, вердикт
       install [-Ipa path]    подписать и поставить IPA через Sideloadly (без мыши)
       selfcheck              прогнать самопроверку на телефоне и прочитать отчёт
-      autopilot [-Seconds N] [-Ref a4|card|coin]
+      autopilot [-Seconds N] [-Ref a4|card|coin] [-Grab]
                              скан объекта автопилотом: без тапов, отчёт файлом
       launch                 запустить ScanLab через DVT
       logs [-Seconds 20]     syslog live с фильтром по ScanLab
@@ -54,7 +54,7 @@ tools\ios.ps1 <команда> [параметры]
   status                 состояние устройства, версия приложения, срок профиля
   install                подписать и поставить IPA через Sideloadly (-Ipa путь)
   selfcheck              самопроверка на телефоне + чтение отчёта
-  autopilot              скан объекта автопилотом (-Seconds, -Ref) без тапов
+  autopilot              скан объекта автопилотом (-Seconds, -Ref, -Grab) без тапов
   launch                 запуск ScanLab (developer dvt launch)
   logs                   живые логи с фильтром (-Seconds, -Out)
   pull                   забрать $Remote в $Out
@@ -86,6 +86,7 @@ switch ($Command.ToLower()) {
         $auto = Join-Path $Here "ios_autopilot.py"
         $autoArgs = @($auto, "--udid", $Udid, "--bundle", $BundleId, "--seconds", $Seconds)
         if ($Ref) { $autoArgs += @("--reference", $Ref) }
+        if ($Grab) { $autoArgs += @("--grab") }
         & $Py @autoArgs
         exit $LASTEXITCODE
     }

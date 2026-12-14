@@ -309,6 +309,28 @@ final class MeshScanSession: NSObject, ObservableObject {
         }
     }
 
+    private let grabContext = CIContext()
+
+    /// Один кадр камеры в JPEG.
+    /// Нужен агенту: Metal-слой ARView не попадает в DVT-скриншот, поэтому по снимку
+    /// экрана невозможно понять, на что смотрит камера (14.12.2026 это мешало разбору).
+    func grabFrame(to directory: URL, name: String = "grab") -> String? {
+        guard let frame = arView?.session.currentFrame else { return nil }
+        let image = CIImage(cvPixelBuffer: frame.capturedImage)
+        guard let data = grabContext.jpegRepresentation(
+            of: image,
+            colorSpace: CGColorSpaceCreateDeviceRGB(),
+            options: [.lossyCompressionQuality: 0.85]
+        ) else { return nil }
+        let url = directory.appendingPathComponent(name + ".jpg")
+        do {
+            try data.write(to: url, options: .atomic)
+            return url.lastPathComponent
+        } catch {
+            return nil
+        }
+    }
+
     // MARK: - Экспорт
 
     func finishAndExport() {

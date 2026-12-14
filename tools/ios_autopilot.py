@@ -40,7 +40,8 @@ def run(args: list[str], timeout: int = 180) -> subprocess.CompletedProcess:
     )
 
 
-def launch(udid: str, bundle: str, seconds: float, reference: str | None) -> str:
+def launch(udid: str, bundle: str, seconds: float, reference: str | None,
+           grab: bool = False) -> str:
     # Если приложение уже работает, DVT вернёт старый pid и НЕ применит новые
     # переменные окружения — автопилот молча не стартует (поймано 14.12.2026).
     run(["developer", "dvt", "pkill", "ScanLab", "--udid", udid])
@@ -52,6 +53,9 @@ def launch(udid: str, bundle: str, seconds: float, reference: str | None) -> str
     ]
     if reference:
         args += ["--env", f"SCANLAB_AUTO_REF={reference}"]
+    if grab:
+        # Кадр камеры: AR-слой не попадает в DVT-скриншот, без него не видно сцену.
+        args += ["--env", "SCANLAB_GRAB=1"]
     # После pkill первый DVT-запуск иногда падает транзиентно (14.12.2026):
     # «Trying again over a no-root userspace tunnel» и код возврата != 0.
     text = ""
@@ -113,6 +117,9 @@ def main() -> int:
     parser.add_argument("--reference", default=None, choices=["a4", "card", "coin"],
                         help="эталон в кадре для автокалибровки (необязательно)")
     parser.add_argument("--timeout", type=int, default=None, help="сколько ждать отчёт, с")
+    parser.add_argument("--grab", action="store_true",
+                        help="сохранить кадр камеры и забрать его (SCANLAB_GRAB)")
+    parser.add_argument("--out", default=".scratch", help="куда сложить кадр")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
@@ -120,7 +127,7 @@ def main() -> int:
     started = dt.datetime.now().astimezone()
     print(f"[autopilot] запускаю {args.bundle}: скан {args.seconds:g} c"
           + (f", эталон {args.reference}" if args.reference else ", без калибровки"))
-    print("  " + launch(args.udid, args.bundle, args.seconds, args.reference))
+    print("  " + launch(args.udid, args.bundle, args.seconds, args.reference, args.grab))
 
     deadline = time.time() + timeout
     report = None
@@ -166,6 +173,15 @@ def main() -> int:
             print(f"  калибровка: без эталона, поправка ×{factor}")
         if report.get("archive"):
             print(f"  архив: {report['archive']}")
+        if report.get("grab"):
+            local = pathlib.Path(args.out) / str(report["grab"])
+            local.parent.mkdir(parents=True, exist_ok=True)
+            run(["apps", "pull", args.bundle, "Documents/Scans/" + str(report["grab"]),
+                 str(local), "--udid", args.udid])
+            if local.exists():
+                print(f"  кадр камеры: {local} ({local.stat().st_size} байт)")
+            else:
+                print(f"  кадр камеры: {report['grab']} — вытащить не удалось")
         if report.get("error"):
             print(f"  ошибка: {report['error']}")
         print(f"[autopilot] результат: {report.get('result')}")
