@@ -28,3 +28,4 @@ logs/
 
 # Выгрузка с телефона (tools/ios.ps1 pull -Out)
 pulled
+.scratch/
