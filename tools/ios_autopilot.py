@@ -52,11 +52,18 @@ def launch(udid: str, bundle: str, seconds: float, reference: str | None) -> str
     ]
     if reference:
         args += ["--env", f"SCANLAB_AUTO_REF={reference}"]
-    res = run(args)
-    text = (res.stdout or "") + (res.stderr or "")
-    if "launched" not in text.lower() and res.returncode != 0:
-        raise RuntimeError(f"launch failed: {text.strip()[:300]}")
-    return text.strip()
+    # После pkill первый DVT-запуск иногда падает транзиентно (14.12.2026):
+    # «Trying again over a no-root userspace tunnel» и код возврата != 0.
+    text = ""
+    for attempt in range(3):
+        res = run(args)
+        text = (res.stdout or "") + (res.stderr or "")
+        if "launched" in text.lower() or res.returncode == 0:
+            return text.strip()
+        if attempt < 2:
+            time.sleep(2 + attempt)
+    tail = " | ".join(line.strip() for line in text.splitlines() if line.strip())[-400:]
+    raise RuntimeError(f"launch failed after 3 attempts: {tail}")
 
 
 def pull_report(udid: str, bundle: str) -> dict | None:

@@ -180,11 +180,14 @@ def verdict(state: dict) -> tuple[str, str]:
             "профиль истёк (по базе Sideloadly) — приложение не запустится",
             "переподписать свежей сборкой в Sideloadly (7 дней с момента установки)",
         )
-    stale = prof.get("db_version") and app["version"] and prof["db_version"] != app["version"]
-    if stale:
+    # Сверка с базой Sideloadly снята 14.12.2026: на v0.80 база не обновляется,
+    # и после установки 0.15.7 вердикт врал «на телефоне не та версия».
+    # Правду о версии и подписи дают apps query (ProfileValidated/SignerIdentity).
+    db_version = (prof or {}).get("db_version")
+    if db_version and app["version"] and db_version != app["version"] and validated is not True:
         return (
-            f"на телефоне {app['version']} — это не та версия, что в базе Sideloadly",
-            "поставить IPA из ветки builds",
+            f"на телефоне {app['version']}, а база Sideloadly помнит {db_version}",
+            "если приложение не запускается — переподписать свежей сборкой",
         )
     return f"всё в порядке: {app['version']} (build {app['build']}), профиль жив", "работать"
 
