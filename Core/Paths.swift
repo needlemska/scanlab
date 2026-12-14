@@ -79,6 +79,10 @@ struct ScanRecord: Identifiable, Hashable {
     }
 
     var formattedSize: String {
-        ByteCountFormatter.string(fromByteCount: byteSize, countStyle: .file)
+        let bytes = byteSize
+        // Папка Object Capture, из которой ничего не вышло, весит 0 байт: в списке
+        // это читалось как «0 КБ» и выглядело как рабочий скан.
+        if bytes == 0 { return "пусто" }
+        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }

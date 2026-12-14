@@ -131,6 +131,10 @@ struct MeshScanView: View {
             "exportSeconds": (exportSeconds * 10).rounded() / 10,
             "statusAfterStop": statusAfterStop,
             "status": scan.status,
+            // Без этого «меш пуст» не отличить от «камера смотрела в потолок»:
+            // 14.12.2026 автопилот отработал 20 с и дал 0 якорей из-за плохого трекинга.
+            "tracking": scan.trackingStateText,
+            "trackingWarning": scan.trackingWarning ?? "",
             "anchors": scan.anchorCount,
             "vertices": scan.vertexCount,
             "triangles": scan.faceCount,

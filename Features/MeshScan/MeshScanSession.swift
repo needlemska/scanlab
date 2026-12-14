@@ -20,6 +20,9 @@ final class MeshScanSession: NSObject, ObservableObject {
     @Published var sizeMeters: SIMD3<Float> = .zero
     /// Предупреждение от ARKit о качестве трекинга.
     @Published var trackingWarning: String?
+    /// Состояние трекинга словами: попадает в отчёт автопилота, чтобы «меш пуст»
+    /// можно было отличить от «камера смотрела в однотонную стену».
+    @Published var trackingStateText: String = "неизвестно"
     /// Габарит по осям предмета (умный), например 100.2 × 60.1 × 40.3 мм.
     @Published var smartSize: SIMD3<Float>?
     /// "TABLE" — считали от плоскости стола, "OBB" — по осям предмета, nil — не удалось.
@@ -527,8 +530,23 @@ extension MeshScanSession: ARSessionDelegate {
         @unknown default:
             warning = "Трекинг ограничен"
         }
+        let stateText: String
+        switch camera.trackingState {
+        case .normal: stateText = "normal"
+        case .notAvailable: stateText = "notAvailable"
+        case .limited(let reason):
+            switch reason {
+            case .initializing: stateText = "limited:initializing"
+            case .excessiveMotion: stateText = "limited:excessiveMotion"
+            case .insufficientFeatures: stateText = "limited:insufficientFeatures"
+            case .relocalizing: stateText = "limited:relocalizing"
+            @unknown default: stateText = "limited:unknown"
+            }
+        @unknown default: stateText = "unknown"
+        }
         Task { @MainActor in
             self.trackingWarning = warning
+            self.trackingStateText = stateText
         }
     }
 

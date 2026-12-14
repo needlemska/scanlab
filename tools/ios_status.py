@@ -92,6 +92,10 @@ def app_info(udid: str, bundle: str) -> dict:
         "team": ent.get("com.apple.developer.team-identifier"),
         "get_task_allow": ent.get("get-task-allow"),
         "min_os": app.get("MinimumOSVersion"),
+        # iOS сама говорит, действительна ли подпись — это надёжнее базы Sideloadly,
+        # которая на v0.80 перестала обновлять last_updated.
+        "profile_validated": app.get("ProfileValidated"),
+        "signer": app.get("SignerIdentity"),
     }
 
 
@@ -165,9 +169,15 @@ def verdict(state: dict) -> tuple[str, str]:
             return "ScanLab не установлен", "подписать и установить IPA через Sideloadly"
         return f"не удалось узнать состояние: {app['error']}", "проверить USB, Apple Mobile Device Service и повторить"
     prof = state.get("profile") or {}
-    if prof.get("expired"):
+    validated = app.get("profile_validated")
+    if validated is False:
         return (
-            "профиль истёк — приложение не запустится",
+            "iOS не подтвердила подпись — приложение не запустится",
+            "переподписать в Sideloadly и подтвердить доверие сертификату в настройках",
+        )
+    if prof.get("expired") and validated is not True:
+        return (
+            "профиль истёк (по базе Sideloadly) — приложение не запустится",
             "переподписать свежей сборкой в Sideloadly (7 дней с момента установки)",
         )
     stale = prof.get("db_version") and app["version"] and prof["db_version"] != app["version"]
@@ -212,6 +222,9 @@ def main() -> int:
         print(f"Приложение: {app['name']} — {app['version']} (build {app['build']})")
         print(f"            {app['path']}")
         print(f"Подпись   : команда {app['team']}, get-task-allow={app['get_task_allow']}")
+        signer = (app.get("signer") or "?").strip()
+        state_text = {True: "iOS подтверждает", False: "iOS НЕ подтверждает", None: "iOS не сообщила"}
+        print(f"            профиль: {state_text.get(app.get('profile_validated'), '?')} · {signer}")
     else:
         print("Приложение: не установлено")
 
@@ -219,6 +232,7 @@ def main() -> int:
     if prof and prof.get("name"):
         print(f"Sideloadly: {prof['name']}, Apple ID {prof['apple_id']}")
         print(f"            выставлен {prof['updated']}, TTL {prof['ttl_days']} дн → {prof.get('expires', '?')}")
+        print("            (база Sideloadly — подсказка; на v0.80 она не всегда обновляется)")
     elif prof and prof.get("error"):
         print(f"Sideloadly: {prof['error']}")
     else:

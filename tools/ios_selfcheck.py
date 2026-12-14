@@ -37,6 +37,9 @@ def run(args: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
 
 def launch(udid: str, bundle: str) -> str:
     """Start the app with the diagnostics trigger and return the tool output."""
+    # Уже запущенный экземпляр не получит SCANLAB_DIAGNOSE и отчёта не будет.
+    run(["developer", "dvt", "pkill", "ScanLab", "--udid", udid])
+    time.sleep(1)
     res = run(
         ["developer", "dvt", "launch", bundle, "--udid", udid, "--env", "SCANLAB_DIAGNOSE=1"],
         timeout=180,
@@ -62,11 +65,14 @@ def pull_report(udid: str, bundle: str) -> str | None:
 def report_time(text: str) -> dt.datetime | None:
     for line in text.splitlines():
         if line.startswith("time:"):
-            raw = line.split(":", 1)[1].strip()
+            raw = line.split(":", 1)[1].strip().replace("Z", "+00:00")
             try:
-                return dt.datetime.fromisoformat(raw)
+                stamp = dt.datetime.fromisoformat(raw)
             except ValueError:
                 return None
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=dt.timezone.utc)
+            return stamp.astimezone(dt.timezone.utc)
     return None
 
 

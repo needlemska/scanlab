@@ -82,6 +82,7 @@ struct ProCaptureView: View {
             // Считаем поворот телефона, а не стола: на вращающемся столе
             // телефон неподвижен и секторы не растут. Поэтому «обход в руке».
             Toggle("Обход объекта в руке", isOn: $model.turntableMode)
+                .tint(.green)
                 .onChange(of: model.turntableMode) { _, _ in model.turntableDidChange() }
 
             if model.turntableMode {
@@ -99,6 +100,9 @@ struct ProCaptureView: View {
             }
 
             Toggle("Ручная экспозиция", isOn: $model.manualExposure)
+                // Панель задаёт .tint(.white) для слайдеров, и включённый
+                // переключатель становился белой капсулой без видимого состояния.
+                .tint(.green)
                 .onChange(of: model.manualExposure) { _, _ in model.applySettings() }
 
             if model.manualExposure {

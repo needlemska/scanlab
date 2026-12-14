@@ -41,6 +41,10 @@ def run(args: list[str], timeout: int = 180) -> subprocess.CompletedProcess:
 
 
 def launch(udid: str, bundle: str, seconds: float, reference: str | None) -> str:
+    # Если приложение уже работает, DVT вернёт старый pid и НЕ применит новые
+    # переменные окружения — автопилот молча не стартует (поймано 14.12.2026).
+    run(["developer", "dvt", "pkill", "ScanLab", "--udid", udid])
+    time.sleep(1)
     args = [
         "developer", "dvt", "launch", bundle, "--udid", udid,
         "--env", "SCANLAB_TAB=0",
@@ -71,13 +75,23 @@ def pull_report(udid: str, bundle: str) -> dict | None:
 
 
 def report_time(report: dict) -> dt.datetime | None:
+    """Время отчёта как aware-datetime.
+
+    Python 3.10 не понимает суффикс «Z» в `fromisoformat`, а приложение пишет
+    именно его. Раньше это давало None, и НЕразобранное время считалось свежим —
+    скрипт принимал отчёт недельной давности за новый результат.
+    """
     raw = report.get("time")
     if not isinstance(raw, str):
         return None
+    text = raw.strip().replace("Z", "+00:00")
     try:
-        return dt.datetime.fromisoformat(raw)
+        stamp = dt.datetime.fromisoformat(text)
     except ValueError:
         return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=dt.timezone.utc)
+    return stamp.astimezone(dt.timezone.utc)
 
 
 def mm(meters: float) -> str:
@@ -110,7 +124,11 @@ def main() -> int:
             print("  отчёта ещё нет, ждём")
             continue
         stamp = report_time(report)
-        if stamp is None or stamp >= started - dt.timedelta(minutes=2):
+        if stamp is None:
+            print("  в отчёте нет разборчивого времени — считаем старым, ждём новый")
+            report = None
+            continue
+        if stamp >= started - dt.timedelta(minutes=2):
             break
         print(f"  отчёт старый ({stamp.isoformat()}), ждём новый")
         report = None

@@ -106,7 +106,8 @@ while ((Get-Date) -lt $deadline) {
     if ($text -match "Installing|Signing|Uploading|Preparing|Processing|%") { $sawProgress = $true }
     if ($text -match "password|Password") { $result = "password"; break }
     if ($text -match "ERROR|Error|failed|Could not|Incorrect|wrong") { $result = "error"; break }
-    if ($sawProgress -and $text -match "Done\.") { $result = "done"; break }
+    # v0.80 заканчивает словами "IPA file hash: … | 100%" вместо "Done."
+    if ($sawProgress -and $text -match "Done\.|IPA file hash|Installed") { $result = "done"; break }
 }
 
 $code = switch ($result) {
