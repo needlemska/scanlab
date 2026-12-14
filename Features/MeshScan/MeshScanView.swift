@@ -171,6 +171,8 @@ struct MeshScanView: View {
         if let smart = scan.smartSize {
             payload["smartMeters"] = [Double(smart.x), Double(smart.y), Double(smart.z)]
             payload["smartMethod"] = scan.smartMethod ?? ""
+        } else if let hint = scan.smartHint {
+            payload["smartHint"] = hint
         }
         if let known = scan.calibrationKnownMM {
             payload["calibrationKnownMM"] = known

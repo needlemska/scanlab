@@ -28,6 +28,8 @@ final class MeshScanSession: NSObject, ObservableObject {
     /// "TABLE" — считали от плоскости стола, "OBB" — по осям предмета, nil — не удалось.
     @Published var smartMethod: String?
     @Published var smartBusy = false
+    /// Почему «умный» габарит не получился: причина, а не молчание.
+    @Published var smartHint: String?
 
     /// Известная длина эталона, мм — её вводит пользователь.
     @Published private(set) var calibrationKnownMM: Double?
@@ -157,6 +159,7 @@ final class MeshScanSession: NSObject, ObservableObject {
         sizeMeters = .zero
         smartSize = nil
         smartMethod = nil
+        smartHint = nil
         smartBusy = false
         trackingWarning = nil
         isScanning = false
@@ -296,6 +299,7 @@ final class MeshScanSession: NSObject, ObservableObject {
                 if let result = result {
                     self.smartSize = result.size
                     self.smartMethod = result.method
+                    self.smartHint = nil
                     self.status = String(
                         format: "Габарит: %.1f × %.1f × %.1f мм",
                         result.size.x * 1000, result.size.y * 1000, result.size.z * 1000
@@ -303,7 +307,15 @@ final class MeshScanSession: NSObject, ObservableObject {
                 } else {
                     self.smartSize = nil
                     self.smartMethod = nil
-                    self.status = "Не хватило данных: обойдите объект с трёх сторон"
+                    // Причина важнее молчания: на прогоне 14.12.2026 приложение просто
+                    // не показало габарит, и было непонятно — мало граней или обход неполный.
+                    let faces = self.faceCount
+                    if faces < SmartBox.minPoints {
+                        self.smartHint = "мало граней (\(faces) из \(SmartBox.minPoints)) — подойдите ближе и обойдите"
+                    } else {
+                        self.smartHint = "нет обхода с трёх сторон — обойдите предмет вокруг"
+                    }
+                    self.status = "Умный габарит не вышел: " + (self.smartHint ?? "")
                 }
             }
         }

@@ -29,7 +29,8 @@ param(
     [string]$Remote = "Documents/Scans",
     [string]$Out = ".\pulled",
     [string]$Ipa = ".\ScanLab-unsigned.ipa",
-    [string]$Ref = ""
+    [string]$Ref = "",
+    [switch]$Grab
 )
 
 $ErrorActionPreference = "Stop"

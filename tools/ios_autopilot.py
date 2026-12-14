@@ -164,6 +164,8 @@ def main() -> int:
         if smart:
             print(f"  умный габарит: {mm(smart[0])} × {mm(smart[1])} × {mm(smart[2])} мм "
                   f"({report.get('smartMethod') or '—'})")
+        elif report.get("smartHint"):
+            print(f"  умный габарит: нет — {report['smartHint']}")
         else:
             print(f"  умный габарит: нет ({report.get('status')})")
         factor = report.get("calibrationFactor")
