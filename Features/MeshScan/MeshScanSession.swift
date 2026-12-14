@@ -317,14 +317,15 @@ final class MeshScanSession: NSObject, ObservableObject {
     func grabFrame(to directory: URL, name: String = "grab") -> String? {
         guard let frame = arView?.session.currentFrame else { return nil }
         let image = CIImage(cvPixelBuffer: frame.capturedImage)
+        // Без options: у CIImageRepresentationOption нет члена lossyCompressionQuality
+        // (первая сборка 0.15.8 упала именно на нём).
         guard let data = grabContext.jpegRepresentation(
             of: image,
-            colorSpace: CGColorSpaceCreateDeviceRGB(),
-            options: [.lossyCompressionQuality: 0.85]
+            colorSpace: CGColorSpaceCreateDeviceRGB()
         ) else { return nil }
         let url = directory.appendingPathComponent(name + ".jpg")
         do {
-            try data.write(to: url, options: .atomic)
+            try data.write(to: url)
             return url.lastPathComponent
         } catch {
             return nil
